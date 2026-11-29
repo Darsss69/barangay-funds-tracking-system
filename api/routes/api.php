@@ -21,6 +21,9 @@ use Illuminate\Support\Facades\Route;
 | AppServiceProvider, not here. Every route below requires a signed-in, active user.
 */
 
+// Public: barangay name for the sign-in screen (nothing sensitive)
+Route::get('barangay', fn () => config('barangay'));
+
 Route::prefix('auth')->group(function () {
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::post('verify-otp', [AuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
