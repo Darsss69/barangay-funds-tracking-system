@@ -34,6 +34,13 @@ class TransactionPolicy
         if ($t->project && in_array($t->project->status, ['closed', 'archived'], true)) {
             return Response::deny('Records of a closed or archived project are read-only.');
         }
+        $status = $t->allocation?->status;
+        if ($t->type === Transaction::EXPENSE && ! in_array($status, ['released', 'liquidating', 'returned_for_correction'], true)) {
+            return Response::deny('This liquidation is with the auditor or already audited, so its expenses cannot be voided now.');
+        }
+        if ($t->type === Transaction::RELEASE && $status !== 'released') {
+            return Response::deny('Void the expenses and returns of this cash advance first.');
+        }
 
         return Response::allow();
     }

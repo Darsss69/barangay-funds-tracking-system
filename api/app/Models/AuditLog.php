@@ -33,10 +33,28 @@ class AuditLog extends Model
             'action' => $action,
             'subject_type' => $subject?->getMorphClass(),
             'subject_id' => $subject?->getKey(),
-            'old_values' => $old,
-            'new_values' => $new,
+            'old_values' => self::plain($old),
+            'new_values' => self::plain($new),
             'ip_address' => request()?->ip(),
         ]);
+    }
+
+    /** Store dates as readable local values ("2026-12-20", "2026-11-30 09:15:00") instead of UTC ISO strings. */
+    private static function plain(?array $values): ?array
+    {
+        if ($values === null) {
+            return null;
+        }
+
+        return array_map(function ($v) {
+            if ($v instanceof \DateTimeInterface) {
+                $local = \Illuminate\Support\Carbon::instance($v)->setTimezone(config('app.timezone'));
+
+                return $local->format('H:i:s') === '00:00:00' ? $local->toDateString() : $local->toDateTimeString();
+            }
+
+            return is_array($v) ? self::plain($v) : $v;
+        }, $values);
     }
 
     public function user(): BelongsTo
