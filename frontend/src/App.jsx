@@ -13,6 +13,8 @@ import NotFound from '@/pages/NotFound';
 import Placeholder from '@/pages/Placeholder';
 import ProjectDetail from '@/pages/projects/ProjectDetail';
 import ProjectsList from '@/pages/projects/ProjectsList';
+import { CustodianReport, DailyReport, MonthlyReport, ProjectReport, YearEndReport } from '@/pages/reports/ReportPages';
+import ReportsHome from '@/pages/reports/ReportsHome';
 import SignIn from '@/pages/SignIn';
 import Transactions from '@/pages/Transactions';
 import Users from '@/pages/Users';
@@ -47,7 +49,14 @@ export default function App() {
 
         <Route path="transactions" element={<Transactions />} />
         <Route path="collections" element={guard('/collections', <Transactions collectionsOnly />)} />
-        <Route path="reports/*" element={guard('/reports', soon('Reports', 5, 'Daily, monthly, and year-end reports.'))} />
+        <Route path="reports">
+          <Route index element={guard('/reports', <ReportsHome />)} />
+          <Route path="daily" element={guard('/reports', <DailyReport />)} />
+          <Route path="monthly" element={guard('/reports', <MonthlyReport />)} />
+          <Route path="year-end" element={guard('/reports', <YearEndReport />)} />
+          <Route path="project/:id" element={guard('/reports', <ProjectReport />)} />
+          <Route path="custodians" element={guard('/reports', <CustodianReport />)} />
+        </Route>
         <Route path="archive/*" element={guard('/archive', soon('Archive', 5, 'Closed projects, read-only.'))} />
 
         <Route path="funds" element={guard('/funds', <Funds />)} />

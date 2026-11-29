@@ -141,3 +141,93 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* ---------- Reports (screen + print) ---------- */
+.report-paper {
+  max-width: 980px;
+}
+.report-table th,
+.report-table td {
+  border: 1px solid #9ca3af;
+  padding: 4px 6px;
+  vertical-align: top;
+}
+.report-table th {
+  background: #f3f4f6;
+  font-weight: 600;
+  font-size: 12px;
+}
+.report-table th:not(.text-right) {
+  text-align: left;
+}
+.report-table tfoot td {
+  font-weight: 700;
+  background: #f9fafb;
+}
+.report-table .void td {
+  color: #6b7280;
+  text-decoration: line-through;
+}
+
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+@page wide {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  html {
+    font-size: 12px;
+  }
+  body {
+    background: #fff !important;
+  }
+  /* Only the report paper is printed: no sidebar, top bar, buttons, or toasts */
+  [data-slot='sidebar'],
+  [data-slot='sidebar-gap'],
+  [data-slot='sidebar-container'],
+  [data-slot='sidebar-rail'],
+  header.sticky,
+  .print-hide,
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  [data-slot='sidebar-wrapper'],
+  [data-slot='sidebar-inset'] {
+    display: block !important;
+    background: #fff !important;
+  }
+  .app-content {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  /* the whole printout is landscape when a wide report is open */
+  body:has(.report-landscape) {
+    page: wide;
+  }
+  /* full-height app wrappers would otherwise push an empty extra page */
+  [data-slot='sidebar-wrapper'],
+  [data-slot='sidebar-inset'],
+  #root {
+    min-height: 0 !important;
+  }
+  .report-paper {
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .report-table th,
+  .report-table tfoot td {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .report-table tr,
+  .report-signatures,
+  .report-block {
+    break-inside: avoid;
+  }
+}
