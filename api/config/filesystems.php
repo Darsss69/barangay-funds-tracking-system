@@ -33,7 +33,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false, // receipts are served only through the authenticated API route
             'throw' => false,
             'report' => false,
         ],

@@ -1,38 +1,58 @@
 <?php
-namespace App\Http\Controllers;
-use App\Models\Fund;
-use Illuminate\Http\Request;
 
-class FundController extends Controller {
-    public function index() {
-        return Fund::withSum(['transactions as collected' => fn($q) => $q->where('type', 'collection')], 'amount')
-            ->withSum(['transactions as spent' => fn($q) => $q->where('type', 'disbursement')], 'amount')
-            ->orderByDesc('fiscal_year')->orderBy('name')->get()
-            ->map(function ($f) {
-                $f->collected = (float) $f->collected;
-                $f->spent = (float) $f->spent;
-                $f->balance = (float) $f->allocated_amount + $f->collected - $f->spent;
-                return $f;
-            });
+namespace App\Http\Controllers;
+
+use App\Http\Requests\FundRequest;
+use App\Http\Resources\FundResource;
+use App\Models\AuditLog;
+use App\Models\Fund;
+use App\Services\Ledger;
+use App\Support\Fail;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+
+class FundController extends Controller
+{
+    /** GET /funds?year= */
+    public function index(Request $r)
+    {
+        $funds = Fund::query()
+            ->when($r->filled('year'), fn ($q) => $q->where('fiscal_year', $r->integer('year')))
+            ->orderByDesc('fiscal_year')->orderBy('code')->get();
+
+        return FundResource::collection($funds);
     }
-    public function store(Request $r) {
-        return response()->json(Fund::create($this->rules($r)), 201);
+
+    public function store(FundRequest $r)
+    {
+        Gate::authorize('manage-funds');
+        $fund = DB::transaction(function () use ($r) {
+            $fund = Fund::create($r->validated());
+            AuditLog::record('created', $fund, null, $fund->only('code', 'name', 'source', 'fiscal_year', 'appropriation'));
+
+            return $fund;
+        });
+
+        return (new FundResource($fund))->response()->setStatusCode(201);
     }
-    public function update(Request $r, Fund $fund) {
-        $fund->update($this->rules($r, $fund->id));
-        return $fund;
-    }
-    public function destroy(Fund $fund) {
-        $fund->delete();
-        return response()->noContent();
-    }
-    private function rules(Request $r, $id = null): array {
-        return $r->validate([
-            'code' => 'required|string|max:20|unique:funds,code,' . $id,
-            'name' => 'required|string|max:255',
-            'source' => 'required|string|max:100',
-            'fiscal_year' => 'required|integer|between:2000,2100',
-            'allocated_amount' => 'required|numeric|min:0',
-        ]);
+
+    public function update(FundRequest $r, Fund $fund)
+    {
+        Gate::authorize('manage-funds');
+        DB::transaction(function () use ($r, $fund) {
+            $committed = Ledger::fundCents($fund)['committed'];
+            if (Ledger::cents($r->input('appropriation')) < $committed) {
+                Fail::with('appropriation', sprintf('Projects already use ₱%s of this fund. The appropriation cannot be lower.',
+                    number_format($committed / 100, 2)));
+            }
+            $fund->fill($r->validated());
+            $new = $fund->getDirty();
+            $old = array_intersect_key($fund->getOriginal(), $new);
+            $fund->save();
+            AuditLog::record('updated', $fund, $old, $new);
+        });
+
+        return new FundResource($fund);
     }
 }

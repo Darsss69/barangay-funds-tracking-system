@@ -2,50 +2,69 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\UserRequest;
+use App\Http\Resources\UserResource;
+use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\Fail;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
+/** Admin manages accounts. There is no public sign-up. Users are deactivated, never deleted. */
 class UserController extends Controller
 {
-    private const ROLES = ['admin', 'treasurer', 'viewer'];
-
-    public function index()
+    public function index(Request $r)
     {
-        return User::orderBy('name')->get(['id', 'name', 'email', 'role', 'is_active']);
+        Gate::authorize('manage-users');
+        $users = User::query()
+            ->when($r->filled('role'), fn ($q) => $q->where('role', $r->string('role')))
+            ->when($r->filled('active'), fn ($q) => $q->where('is_active', $r->boolean('active')))
+            ->when($r->filled('q'), fn ($q) => $q->where(fn ($w) => $w
+                ->where('name', 'like', '%'.$r->string('q').'%')->orWhere('email', 'like', '%'.$r->string('q').'%')))
+            ->orderBy('name')->get();
+
+        return UserResource::collection($users);
     }
 
-    public function store(Request $r)
+    public function store(UserRequest $r)
     {
-        $d = $r->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:8',
-            'role' => ['required', Rule::in(self::ROLES)],
-        ]);
-        $user = User::create($d + ['is_active' => true]);
+        Gate::authorize('manage-users');
+        $user = DB::transaction(function () use ($r) {
+            $user = User::create($r->validated() + ['is_active' => true, 'email_verified_at' => now()]);
+            AuditLog::record('created', $user, null, $user->only('name', 'email', 'role', 'position_title'));
 
-        return response()->json($user->only('id', 'name', 'email', 'role', 'is_active'), 201);
+            return $user;
+        });
+
+        return (new UserResource($user))->response()->setStatusCode(201);
     }
 
-    public function update(Request $r, User $user)
+    public function update(UserRequest $r, User $user)
     {
-        $d = $r->validate([
-            'name' => 'sometimes|string|max:100',
-            'role' => ['sometimes', Rule::in(self::ROLES)],
-            'is_active' => 'sometimes|boolean',
-            'password' => 'nullable|string|min:8',
-        ]);
-        $self = $user->is($r->user());
-        if ($self && ((isset($d['role']) && $d['role'] !== 'admin') || (isset($d['is_active']) && ! $d['is_active']))) {
-            throw ValidationException::withMessages(['role' => 'You cannot change your own role or deactivate yourself.']);
-        }
-        $user->update(array_filter($d, fn ($v) => $v !== null));
-        if (isset($d['is_active']) && ! $d['is_active']) {
-            $user->tokens()->delete();
+        Gate::authorize('manage-users');
+        $data = array_filter($r->validated(), fn ($v, $k) => $k !== 'password' || filled($v), ARRAY_FILTER_USE_BOTH);
+
+        $deactivating = array_key_exists('is_active', $data) && ! filter_var($data['is_active'], FILTER_VALIDATE_BOOLEAN);
+        if ($user->is($r->user()) && (($data['role'] ?? $user->role) !== $user->role || $deactivating)) {
+            Fail::with('role', 'You cannot change your own role or deactivate your own account.');
         }
 
-        return $user->only('id', 'name', 'email', 'role', 'is_active');
+        DB::transaction(function () use ($user, $data) {
+            $user->fill($data);
+            $new = $user->getDirty();
+            $old = array_intersect_key($user->getOriginal(), $new);
+            unset($old['password']);
+            if (isset($new['password'])) {
+                $new['password'] = '(changed)';
+            }
+            $user->save();
+            if ($user->wasChanged('is_active') && ! $user->is_active) {
+                $user->tokens()->delete(); // sign the person out everywhere
+            }
+            AuditLog::record('updated', $user, $old, $new);
+        });
+
+        return new UserResource($user);
     }
 }

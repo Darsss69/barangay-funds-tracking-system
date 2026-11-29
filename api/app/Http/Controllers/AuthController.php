@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -21,7 +22,8 @@ class AuthController extends Controller
 
     private function shape(User $u): array
     {
-        return $u->only('id', 'name', 'email', 'role');
+        return $u->only('id', 'name', 'email', 'role', 'position_title')
+            + ['role_label' => User::ROLES[$u->role] ?? $u->role];
     }
 
     public function login(Request $r)
@@ -29,6 +31,9 @@ class AuthController extends Controller
         $d = $r->validate(['email' => 'required|email', 'password' => 'required|string']);
         $user = User::where('email', $d['email'])->first();
         if (! $user || ! Hash::check($d['password'], $user->password)) {
+            if ($user) {
+                AuditLog::record('login_failed', $user, null, null, $user->id);
+            }
             $this->fail('email', 'Incorrect email or password.');
         }
         if (! $user->is_active) {
@@ -76,6 +81,10 @@ class AuthController extends Controller
         }
         Cache::forget($key);
         $user = User::findOrFail($s['user']);
+        if (! $user->is_active) {
+            $this->fail('code', 'This account is deactivated. Contact the administrator.');
+        }
+        AuditLog::record('login', $user, null, null, $user->id);
 
         return ['token' => $user->createToken('web')->plainTextToken, 'user' => $this->shape($user)];
     }
@@ -98,6 +107,7 @@ class AuthController extends Controller
 
     public function logout(Request $r)
     {
+        AuditLog::record('logout', $r->user());
         $r->user()->currentAccessToken()->delete();
 
         return response()->noContent();
