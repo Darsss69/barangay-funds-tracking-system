@@ -3,6 +3,8 @@ import AppLayout from '@/layouts/AppLayout';
 import { RequireRole } from '@/components/require-role';
 import { rolesFor } from '@/lib/nav';
 import Approvals from '@/pages/Approvals';
+import Archive from '@/pages/Archive';
+import AuditLog from '@/pages/AuditLog';
 import AuditReview from '@/pages/cash-advances/AuditReview';
 import CashAdvanceDetail from '@/pages/cash-advances/CashAdvanceDetail';
 import CashAdvancesList from '@/pages/cash-advances/CashAdvancesList';
@@ -10,7 +12,6 @@ import Dashboard from '@/pages/Dashboard';
 import ReturnChange from '@/pages/cash-advances/ReturnChange';
 import Funds from '@/pages/Funds';
 import NotFound from '@/pages/NotFound';
-import Placeholder from '@/pages/Placeholder';
 import ProjectDetail from '@/pages/projects/ProjectDetail';
 import ProjectsList from '@/pages/projects/ProjectsList';
 import { CustodianReport, DailyReport, MonthlyReport, ProjectReport, YearEndReport } from '@/pages/reports/ReportPages';
@@ -22,9 +23,6 @@ import Users from '@/pages/Users';
 /** Guard a page with the same roles as its sidebar item. */
 const guard = (path, element) => <RequireRole roles={rolesFor(path)}>{element}</RequireRole>;
 
-const soon = (title, phase, description, crumbs) => (
-  <Placeholder title={title} phase={phase} description={description} crumbs={crumbs} />
-);
 
 export default function App() {
   return (
@@ -57,11 +55,14 @@ export default function App() {
           <Route path="project/:id" element={guard('/reports', <ProjectReport />)} />
           <Route path="custodians" element={guard('/reports', <CustodianReport />)} />
         </Route>
-        <Route path="archive/*" element={guard('/archive', soon('Archive', 5, 'Closed projects, read-only.'))} />
+        <Route path="archive">
+          <Route index element={guard('/archive', <Archive />)} />
+          <Route path=":id" element={guard('/archive', <ProjectDetail inArchive />)} />
+        </Route>
 
         <Route path="funds" element={guard('/funds', <Funds />)} />
         <Route path="users" element={guard('/users', <Users />)} />
-        <Route path="audit-log" element={guard('/audit-log', soon('Audit Log', 5, 'Everything that happened, by whom and when.'))} />
+        <Route path="audit-log" element={guard('/audit-log', <AuditLog />)} />
 
         <Route path="*" element={<NotFound />} />
       </Route>

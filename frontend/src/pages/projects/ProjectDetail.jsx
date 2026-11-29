@@ -111,7 +111,10 @@ export default function ProjectDetail({ inArchive = false }) {
           </div>
           {p.description && <p className="mt-1 max-w-3xl text-sm text-muted-foreground">{p.description}</p>}
         </div>
-        <div className="flex flex-wrap gap-2">{actions}</div>
+        <div className="flex flex-wrap gap-2">
+          {actions}
+          {inArchive && <Button variant="outline" onClick={() => navigate(`/reports/project/${p.id}`)}><Printer /> Report</Button>}
+        </div>
       </div>
 
       {(inArchive || p.status === 'archived') && (
