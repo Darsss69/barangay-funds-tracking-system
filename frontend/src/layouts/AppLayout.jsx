@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import { Skeleton } from '@/components/ui/skeleton';
 import { AppSidebar } from '@/components/app-sidebar';
 import { TopBar } from '@/components/top-bar';
 import { api } from '@/lib/api';
@@ -30,7 +31,9 @@ export default function AppLayout() {
         <SidebarInset className="min-w-0">
           <TopBar />
           <div className="app-content mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 md:px-6 lg:px-8">
-            <Outlet />
+            <Suspense fallback={<PageLoading />}>
+              <Outlet />
+            </Suspense>
           </div>
         </SidebarInset>
       </SidebarProvider>
@@ -43,6 +46,16 @@ export function FullPageLoader() {
     <div className="flex min-h-svh items-center justify-center text-sm text-muted-foreground">
       <span className="mr-2 size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       Loading…
+    </div>
+  );
+}
+
+function PageLoading() {
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Loading page">
+      <Skeleton className="h-8 w-64" />
+      <Skeleton className="h-4 w-96" />
+      <Skeleton className="h-64 w-full" />
     </div>
   );
 }

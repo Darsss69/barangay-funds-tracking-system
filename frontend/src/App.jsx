@@ -1,24 +1,32 @@
+import { lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import AppLayout from '@/layouts/AppLayout';
 import { RequireRole } from '@/components/require-role';
 import { rolesFor } from '@/lib/nav';
-import Approvals from '@/pages/Approvals';
-import Archive from '@/pages/Archive';
-import AuditLog from '@/pages/AuditLog';
-import AuditReview from '@/pages/cash-advances/AuditReview';
-import CashAdvanceDetail from '@/pages/cash-advances/CashAdvanceDetail';
-import CashAdvancesList from '@/pages/cash-advances/CashAdvancesList';
-import Dashboard from '@/pages/Dashboard';
-import ReturnChange from '@/pages/cash-advances/ReturnChange';
-import Funds from '@/pages/Funds';
 import NotFound from '@/pages/NotFound';
-import ProjectDetail from '@/pages/projects/ProjectDetail';
-import ProjectsList from '@/pages/projects/ProjectsList';
-import { CustodianReport, DailyReport, MonthlyReport, ProjectReport, YearEndReport } from '@/pages/reports/ReportPages';
-import ReportsHome from '@/pages/reports/ReportsHome';
 import SignIn from '@/pages/SignIn';
-import Transactions from '@/pages/Transactions';
-import Users from '@/pages/Users';
+
+// Each page is downloaded only when it is first opened (keeps the first load small).
+const Approvals = lazy(() => import('@/pages/Approvals'));
+const Archive = lazy(() => import('@/pages/Archive'));
+const AuditLog = lazy(() => import('@/pages/AuditLog'));
+const AuditReview = lazy(() => import('@/pages/cash-advances/AuditReview'));
+const CashAdvanceDetail = lazy(() => import('@/pages/cash-advances/CashAdvanceDetail'));
+const CashAdvancesList = lazy(() => import('@/pages/cash-advances/CashAdvancesList'));
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const ReturnChange = lazy(() => import('@/pages/cash-advances/ReturnChange'));
+const Funds = lazy(() => import('@/pages/Funds'));
+const ProjectDetail = lazy(() => import('@/pages/projects/ProjectDetail'));
+const ProjectsList = lazy(() => import('@/pages/projects/ProjectsList'));
+const ReportsHome = lazy(() => import('@/pages/reports/ReportsHome'));
+const Transactions = lazy(() => import('@/pages/Transactions'));
+const Users = lazy(() => import('@/pages/Users'));
+const report = (name) => lazy(() => import('@/pages/reports/ReportPages').then((m) => ({ default: m[name] })));
+const DailyReport = report('DailyReport');
+const MonthlyReport = report('MonthlyReport');
+const YearEndReport = report('YearEndReport');
+const ProjectReport = report('ProjectReport');
+const CustodianReport = report('CustodianReport');
 
 /** Guard a page with the same roles as its sidebar item. */
 const guard = (path, element) => <RequireRole roles={rolesFor(path)}>{element}</RequireRole>;
