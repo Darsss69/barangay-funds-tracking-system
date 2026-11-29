@@ -6,6 +6,7 @@ import Approvals from '@/pages/Approvals';
 import AuditReview from '@/pages/cash-advances/AuditReview';
 import CashAdvanceDetail from '@/pages/cash-advances/CashAdvanceDetail';
 import CashAdvancesList from '@/pages/cash-advances/CashAdvancesList';
+import Dashboard from '@/pages/Dashboard';
 import ReturnChange from '@/pages/cash-advances/ReturnChange';
 import Funds from '@/pages/Funds';
 import NotFound from '@/pages/NotFound';
@@ -29,7 +30,7 @@ export default function App() {
       <Route path="/sign-in" element={<SignIn />} />
 
       <Route element={<AppLayout />}>
-        <Route index element={soon('Dashboard', 5, 'Totals, what is waiting for you, and recent activity.')} />
+        <Route index element={<Dashboard />} />
 
         <Route path="projects">
           <Route index element={<ProjectsList />} />
