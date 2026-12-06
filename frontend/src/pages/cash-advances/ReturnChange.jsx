@@ -80,7 +80,7 @@ export default function ReturnChange() {
         <Card className="gap-0 py-0">
           <div className="grid grid-cols-[1fr_auto_120px] items-center gap-4 border-b bg-muted/40 px-5 py-2.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             <span>Denomination</span>
-            <span className="w-[150px] text-center">Quantity</span>
+            <span className="w-[166px] text-center">Quantity</span>
             <span className="text-right">Subtotal</span>
           </div>
           {ROWS.map((r, i) => {
@@ -104,14 +104,14 @@ export default function ReturnChange() {
                     <span className="tabular font-medium">{label(r.denomination)}</span>
                     <span className="text-xs text-muted-foreground">{r.kind}</span>
                   </span>
-                  <div className="flex w-[150px] items-center gap-1">
+                  <div className="flex w-[166px] items-center gap-1">
                     <Button type="button" variant="outline" size="icon" className="size-8" onClick={() => setQty(r, qty - 1)} disabled={qty === 0} aria-label={`One less ${label(r.denomination)} ${r.kind}`}>
                       <Minus />
                     </Button>
                     <Input
                       type="number" min="0" inputMode="numeric" value={qty || ''} placeholder="0"
                       onChange={(e) => setQty(r, Number(e.target.value))}
-                      className="tabular h-8 w-16 text-center" aria-label={`Number of ${label(r.denomination)} ${r.kind}s`}
+                      className="tabular h-8 w-20 text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" aria-label={`Number of ${label(r.denomination)} ${r.kind}s`}
                     />
                     <Button type="button" variant="outline" size="icon" className="size-8" onClick={() => setQty(r, qty + 1)} aria-label={`One more ${label(r.denomination)} ${r.kind}`}>
                       <Plus />
