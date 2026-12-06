@@ -1,0 +1,12 @@
+{
+  "name": "barangay-funds-docs",
+  "private": true,
+  "description": "Generators for the documentation diagrams (ERD, flow charts). Run: npm install, then npm run erd / npm run flow.",
+  "type": "module",
+  "scripts": {
+    "erd": "node erd/build-erd.mjs"
+  },
+  "devDependencies": {
+    "elkjs": "^0.12.2"
+  }
+}
