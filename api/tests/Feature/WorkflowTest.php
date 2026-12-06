@@ -195,6 +195,8 @@ class WorkflowTest extends TestCase
             ->assertOk()->assertJsonPath('data.status', 'rejected');
         $this->as($this->juan)->getJson('/api/users')->assertForbidden();
         $this->as($this->juan)->getJson('/api/reports/daily')->assertForbidden();
+        $this->as($this->juan)->getJson('/api/funds')->assertForbidden();
+        $this->as($this->auditor)->getJson('/api/funds')->assertOk();
     }
 
     public function test_void_keeps_the_row_but_removes_it_from_totals(): void

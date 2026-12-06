@@ -37,5 +37,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-reports', fn (User $u) => ! $u->hasRole(User::CUSTODIAN));
         Gate::define('view-audit-log', fn (User $u) => $u->hasRole(User::ADMIN, User::PUNONG_BARANGAY, User::AUDITOR));
         Gate::define('view-collections', fn (User $u) => ! $u->hasRole(User::CUSTODIAN));
+        Gate::define('view-funds', fn (User $u) => ! $u->hasRole(User::CUSTODIAN));
     }
 }

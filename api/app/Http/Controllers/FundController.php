@@ -17,6 +17,7 @@ class FundController extends Controller
     /** GET /funds?year= */
     public function index(Request $r)
     {
+        Gate::authorize('view-funds');
         $funds = Fund::query()
             ->when($r->filled('year'), fn ($q) => $q->where('fiscal_year', $r->integer('year')))
             ->orderByDesc('fiscal_year')->orderBy('code')->get();
