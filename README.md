@@ -1,99 +1,110 @@
 # Barangay Funds Tracking System
 
-A web system that tracks barangay money from the annual appropriation down to every receipt:
-**who received the cash, what they bought, with which receipt, who audited it, and what change was returned**
-— counted bill by bill. Every action is recorded in an audit log that cannot be edited or deleted.
+A web system that tracks barangay money from the annual appropriation down to every receipt. It records **who received the cash, what they bought, with which receipt, who audited it, and how much change came back**, counted bill by bill. Every action is kept in an audit log that cannot be edited or deleted, and finished projects are archived under their name for full transparency.
 
-- **Backend:** Laravel 13 (PHP 8.3), MySQL/MariaDB (XAMPP), Laravel Sanctum tokens, two-step sign-in with an emailed 6-digit code
-- **Frontend:** React 19 + Vite, Tailwind CSS, shadcn/ui, React Router, Recharts
-- **Database design:** a generic entity (supertype `transactions` with subtypes) — see [docs/generic-entity-design.md](docs/generic-entity-design.md)
+![Project page](docs/screenshots/05-project-detail.png)
 
 ---
 
-## 1. The process
+## The problem it solves
+
+> The Punong Barangay needs a **₱500,000** budget for a project. He assigns **Yabo ₱100,000 to buy cement**, and another person ₱400,000 for other things. He needs to know exactly where that money is spent, so **every purchase is recorded with proof**: who spent it and the receipt. Everything is **audited** to check that it is right, then **archived** and labelled under the project name. If not all the money is spent, for example **₱1,000 is left, the change is returned and counted by denomination** (one ₱500, three ₱100, four ₱50), so it is clear that is the exact amount returned. He wants **daily, monthly and year-end reports**, and to see what was spent on any day.
+
+This system turns that scenario into a controlled process:
 
 ```
-Fund (annual appropriation, e.g. BDF 20% for FY 2026)
- └─ Project ─── Draft → For approval → Approved → Ongoing → For closing → Closed → Archived  (or Rejected)
-     └─ Cash advance (allocation) to one custodian
-          For approval → Approved → Released → Liquidating → Submitted → Audited → Settled
-                                                                 ↘ Returned for correction ↗      (or Cancelled)
+Fund  →  Project  →  Cash advance per custodian  →  Release (DV)  →  Expenses with receipts
+      →  Audit (line by line)  →  Return of change (bills & coins must equal the change)  →  Settled
+      →  Project closed  →  Archived (read-only, searchable)
 ```
 
-1. **Fund.** Money sources for a fiscal year (BDF 20%, DRRM 5%, SK 10%, IRA, Local Revenue), each with an appropriation.
-2. **Project.** The Treasurer creates it (name, fund, budget, dates) and submits it. The **Punong Barangay** approves or rejects it with remarks. A budget can never be more than what is left in the fund.
-3. **Cash advance.** The approved budget is split among **custodians** (accountable persons) with a purpose, amount, and liquidation due date. The total can never exceed the project budget. The Punong Barangay approves each one.
-4. **Release.** The Treasurer releases the cash and records the Disbursement Voucher (DV) number, check number, and who received it.
-5. **Liquidation.** The custodian (or the Treasurer on their behalf) records each purchase: item, quantity × unit cost, supplier, receipt number, date, and a **required photo or PDF of the receipt**. Expenses can never exceed the released cash. Then they **submit the liquidation**.
-6. **Audit.** The Auditor checks each line against its receipt, then approves the liquidation or returns it for correction with remarks.
-7. **Return of change.** If money is left over, the Treasurer records the return with an Official Receipt number and a **count of bills and coins** (₱1000 … ₱0.25). It can be saved only when the count equals the change exactly.
-8. **Settle, close, archive.** A cash advance is *Settled* when its liquidation is audited and any change is returned. A project can be *Closed* only when every cash advance is settled; closing produces the final report. Closed projects are *Archived*: read-only and searchable by name, code, and year.
+The demo data is exactly that scenario: PRJ-2026-001, ₱500,000. Yabo's ₱100,000 cash advance shows 330 bags × ₱300 = ₱99,000 spent and ₱1,000 returned as 1 × ₱500 + 3 × ₱100 + 4 × ₱50, so it is settled. Juan Dela Cruz's ₱400,000 is still being liquidated.
 
-**Collections** (clearance fees, permits, rentals) are recorded against a fund with an OR number and payor.
+## Features
 
-**Money rules:** totals are always computed on the server; money records are never deleted, only **voided with a reason** (voided rows stay visible, greyed out, and are excluded from totals); every change is written to the **audit log**.
+- **Projects:** budgets drawn from annual funds (BDF 20%, DRRM 5%, SK 10%, IRA, Local Revenue). A budget can never exceed the fund's available balance. The Punong Barangay approves or rejects, with remarks.
+- **Cash advances:** the budget is split among accountable custodians, each with a purpose, amount, and due date. The total can never exceed the budget, and each one is approved separately.
+- **Release of cash:** recorded with the Disbursement Voucher and check number.
+- **Liquidation:** each expense is item × quantity × unit cost, with supplier, receipt number, and a **required receipt photo or PDF** (drag and drop). Expenses can never exceed the cash released.
+- **Audit:** each expense is shown beside its receipt image and approved or flagged line by line. A liquidation can be returned for correction with remarks.
+- **Return of change:** a bill-and-coin counter (₱1000 … ₱0.25). Saving is possible **only when the count equals the change exactly**.
+- **Settle, close, archive:** a project closes only when every cash advance is settled. The archive is read-only and searchable by name, code, and year.
+- **Collections:** income such as clearance fees, with an OR number and payor.
+- **Reports:** daily cash report, monthly, year-end by fund, project liquidation, and custodian accountability (overdue in red). Each can be **printed with signature lines** or **exported to CSV**.
+- **Role-based access** for Admin, Punong Barangay, Treasurer, Custodian, and Auditor, enforced on the server.
+- **Integrity:** money records are never deleted, only **voided with a reason**. All totals are computed on the server. Every action goes to an **append-only audit log**.
+- **Two-step sign-in:** password plus a 6-digit code sent by email.
 
-## 2. Roles
+## Tech stack
 
-| Action | Admin | Punong Barangay | Treasurer | Custodian | Auditor |
-|---|:-:|:-:|:-:|:-:|:-:|
-| Manage users | ✔ | | | | |
-| Manage funds | ✔ | | ✔ | | |
-| Create / submit projects and cash advances | ✔ | | ✔ | | |
-| Approve or reject projects and cash advances | | ✔ | | | |
-| Release cash | | | ✔ | | |
-| Record expenses and submit liquidation | | | ✔ (on behalf) | ✔ (own only) | |
-| Record a return of change | | | ✔ | | |
-| Audit liquidations | | | | | ✔ |
-| Close and archive projects | ✔ | ✔ | | | |
-| Void records | ✔ | | ✔ | | |
-| View everything and reports | ✔ | ✔ | ✔ | own cash advances | ✔ |
-| View the audit log | ✔ | ✔ | | | ✔ |
+| Layer | Technology |
+|---|---|
+| Backend | Laravel 13 (PHP 8.3), Laravel Sanctum API tokens, policies and form requests, PHPUnit feature tests |
+| Database | MySQL / MariaDB (XAMPP), `DECIMAL(14,2)` money, foreign keys, triggers |
+| Frontend | React 19 + Vite, React Router, Tailwind CSS, shadcn/ui, lucide icons, Recharts |
+| Docs tooling | ELK (ERD layout), Mermaid (flow diagrams), headless Chrome (PNG export) |
 
-The rules are enforced on the server (Laravel policies in `api/app/Policies`); the screens only hide buttons a role cannot use.
+## Documentation
 
-## 3. Running it (Windows + XAMPP)
+| Topic | Where |
+|---|---|
+| **Database schema** | [docs/schema/schema.sql](docs/schema/schema.sql) (structure) · [docs/schema/data-dictionary.md](docs/schema/data-dictionary.md) (every table, column, key, and business rule) |
+| **ER diagram** | [docs/erd/erd.md](docs/erd/erd.md): conceptual EER in Crow's Foot notation with the TRANSACTION supertype/subtypes, plus the relational schema |
+| **Generic entity design** | [docs/generic-entity-design.md](docs/generic-entity-design.md): why `transactions` is a supertype with four subtypes |
+| **System flow** | [docs/flow/README.md](docs/flow/README.md): swimlane lifecycle, sign-in with OTP, liquidation/audit/return, status diagrams, context diagram and Level 1 DFD |
+| **Functions of the system** | [docs/functions.md](docs/functions.md): functions by role, business rules, permissions matrix, screenshots |
+| **Defense notes** | [docs/defense-notes.md](docs/defense-notes.md): demo walkthrough and likely questions |
 
-**Every time:**
-1. Start **MySQL** in the XAMPP Control Panel.
-2. PowerShell window 1:
+## Setup (Windows + XAMPP)
+
+**You need:** [XAMPP](https://www.apachefriends.org/) with PHP 8.3 and MySQL, [Composer](https://getcomposer.org/), [Node.js 20+](https://nodejs.org/), and Git.
+
+### First time
+1. Start **MySQL** in the XAMPP Control Panel. In phpMyAdmin (http://localhost/phpmyadmin), create an empty database named **`barangay_funds`**.
+2. Install and set up the backend:
    ```powershell
-   cd "C:\IM Project\BarangayFundsSystem\api"
-   php artisan serve
+   cd "C:\path\to\BarangayFundsSystem\api"
+   composer install
+   copy .env.example .env
+   php artisan key:generate
+   php artisan migrate --seed
    ```
-3. PowerShell window 2:
+   `migrate --seed` creates the tables and loads the demo data. The `.env.example` defaults already point to XAMPP: user `root`, no password, database `barangay_funds`.
+3. Install the frontend:
    ```powershell
-   cd "C:\IM Project\BarangayFundsSystem\frontend"
-   npm run dev
+   cd ..\frontend
+   npm install
    ```
-4. Open **http://localhost:5173**. Keep both windows open while using the system.
 
-**First-time setup on a new computer:**
+### Every time
+Start MySQL in XAMPP, then open **two** PowerShell windows:
+
 ```powershell
-cd "C:\IM Project\BarangayFundsSystem\api"
-composer install
-copy .env.example .env          # then set DB_DATABASE=barangay_funds, DB_USERNAME=root, DB_PASSWORD=
-php artisan key:generate
-php artisan migrate --seed      # creates the tables and the demo data
-cd ..\frontend
-npm install
+# window 1 — API
+cd "C:\path\to\BarangayFundsSystem\api"
+php artisan serve
 ```
-Create an empty database named `barangay_funds` in phpMyAdmin first.
-
-**Reset to fresh demo data** (erases everything in `barangay_funds`):
 ```powershell
-cd "C:\IM Project\BarangayFundsSystem\api"
-php artisan migrate:fresh --seed
+# window 2 — website
+cd "C:\path\to\BarangayFundsSystem\frontend"
+npm run dev
 ```
+Open **http://localhost:5173**. Keep both windows open while you use the system.
 
-### Settings in `api/.env`
+### Useful commands
+| Command (in `api`) | Does |
+|---|---|
+| `php artisan test` | Runs the 14 feature tests (in-memory SQLite: your database is not touched) |
+| `php artisan migrate:fresh --seed` | **Erases** `barangay_funds` and reloads the demo data |
+
+### Settings (`api/.env`)
 | Setting | Meaning |
 |---|---|
 | `BARANGAY_NAME`, `BARANGAY_LOCATION` | Shown in the sidebar and on printed reports |
-| `APP_TIMEZONE` | `Asia/Manila` (default) |
-| `APP_DEBUG=true` | Development mode: the sign-in screen shows the 6-digit code in a yellow box because email is not set up (`MAIL_MAILER=log`). **Set to `false` for real use.** |
+| `APP_TIMEZONE` | `Asia/Manila` |
+| `APP_DEBUG=true` | Development mode. Email is not configured (`MAIL_MAILER=log`), so the sign-in screen also shows the 6-digit code. **Set to `false` for real use.** |
 
-## 4. Demo accounts (development only)
+## Demo accounts (seed data, development only)
 
 All accounts use the password **`Barangay@2026`**. After the password, enter the 6-digit code shown in the yellow *Development mode* box.
 
@@ -106,71 +117,44 @@ All accounts use the password **`Barangay@2026`**. After the password, enter the
 | Custodian | Juan Dela Cruz | `juan@barangay.test` |
 | Auditor | Ana Reyes | `auditor@barangay.test` |
 
-**Demo data (the professor's scenario):** project **PRJ-2026-001 Barangay Hall Repair 2026**, ₱500,000 from BDF.
-- **CA-2026-001 · Yabo · ₱100,000** for cement: 330 bags × ₱300 = ₱99,000, audited, change of ₱1,000 returned as 1 × ₱500 + 3 × ₱100 + 4 × ₱50 → **Settled**.
-- **CA-2026-002 · Juan Dela Cruz · ₱400,000** for other materials and labor: 4 expenses recorded, liquidation still in progress.
-- **PRJ-2026-002 Drainage Canal Desilting** waiting for the Punong Barangay's approval.
-- **PRJ-2025-001 Street Lighting Installation 2025**: closed and archived.
-- Eight clearance-fee collections for the reports. Receipt images are placeholders marked *SAMPLE ONLY*.
+The receipts in the demo data are placeholder images marked *SAMPLE ONLY*.
 
-## 5. Screens
+## Roles at a glance
 
-| Page | What it is for |
-|---|---|
-| Dashboard | Totals, what is waiting for you, monthly spending, budget left per fund, custodians holding cash, recent activity |
-| Projects / project page | Budget summary, progress, cash advances with *used / limit* bars, expenses, receipts, returns, activity, documents |
-| Cash Advances / Liquidations | Each cash advance with its expenses and receipts; add expenses (drag-and-drop receipt), submit liquidation |
-| Approvals | Everything waiting for the signed-in person (approve / reject with remarks, release, audit, record change) |
-| Audit review | Each expense beside its receipt image; approve or flag per line |
-| Return of change | Bill-and-coin counter; saves only when it equals the change exactly |
-| Transactions / Collections | Full ledger with filters; void with reason |
-| Reports | Daily, monthly, year-end, project liquidation, custodian accountability — **Print** (with signature lines) and **Export CSV** |
-| Archive | Closed projects, read-only, searchable by name, code, year |
-| Funds, Users, Audit Log | Administration |
+| Action | Admin | Punong Barangay | Treasurer | Custodian | Auditor |
+|---|:-:|:-:|:-:|:-:|:-:|
+| Manage users | ✔ | | | | |
+| Manage funds | ✔ | | ✔ | | |
+| Create / submit projects and cash advances | ✔ | | ✔ | | |
+| Approve or reject projects and cash advances | | ✔ | | | |
+| Release cash · record return of change | | | ✔ | | |
+| Record expenses and submit liquidation | | | ✔ (on behalf) | ✔ (own only) | |
+| Audit liquidations | | | | | ✔ |
+| Close and archive projects | ✔ | ✔ | | | |
+| Void records | ✔ | | ✔ | | |
+| View reports and archive | ✔ | ✔ | ✔ | | ✔ |
 
-## 6. Tests
+Full matrix: [docs/functions.md](docs/functions.md#4-permissions-matrix).
 
-```powershell
-cd "C:\IM Project\BarangayFundsSystem\api"
-php artisan test
-```
-14 feature tests (in-memory SQLite — the real database is not touched) cover the whole scenario end to end and the key rules:
-cash advances cannot exceed the budget, expenses cannot exceed the release, the bill-and-coin count must equal the change,
-a custodian sees only their own cash advances, a project cannot close until everything is settled, budgets cannot exceed the fund,
-roles are enforced, voiding keeps the record but removes it from totals, and the two-step sign-in.
-
-## 7. ERD (MySQL Workbench 8.0)
-
-The structure is exported to `C:\IM Project\backups\schema.sql`. In MySQL Workbench:
-**File → Import → Reverse Engineer MySQL Create Script…** → choose `schema.sql` → tick **Place imported objects on a diagram** → **Execute** → **Next** → **Finish**.
-To export it again after a change:
-```powershell
-C:\xampp\mysql\bin\mysqldump.exe -u root --no-data --triggers barangay_funds > "C:\IM Project\backups\schema.sql"
-```
-
-## 8. Project structure
+## Project structure
 
 ```
-api/                         Laravel backend
-  app/Models                 Fund, Project, Allocation, Transaction (+ subtype models), AuditLog, User
-  app/Policies               who may do what, and when
-  app/Services/Ledger.php    every money total (computed in centavos)
-  app/Http/Controllers       one controller per area; Requests/ holds the validation
-  database/migrations        the schema; seeders/ holds the demo data and sample receipts
-  tests/Feature              WorkflowTest.php
-frontend/                    React app
-  src/pages                  one file per screen
-  src/components             shared pieces (tables, dialogs, stepper, receipt viewer, ...)
-  src/lib                    api.js (calls the backend), auth, formatting, navigation
-docs/                        design notes for the ERD
+api/                    Laravel backend
+  app/Models            Fund, Project, Allocation, Transaction + subtype models, AuditLog, User
+  app/Policies          who may do what, and when
+  app/Services          Ledger (all money totals, in centavos) and Workflow (automatic status changes)
+  app/Http/Controllers  one controller per area; Requests/ holds validation
+  database/             migrations, seeders (demo data + sample receipts)
+  tests/Feature         WorkflowTest.php
+frontend/               React app (src/pages, src/components, src/lib)
+docs/                   schema, ERD, flow diagrams, functions, screenshots, defense notes
 ```
-Receipts are stored privately in `api/storage/app/private/receipts` and can only be opened by signed-in users allowed to see that expense.
 
-## 9. Assumptions
-
-- Custodians have their own accounts; the Treasurer can also record expenses for them.
-- The Punong Barangay approves every project and every cash advance; the Auditor reviews every liquidation. A rejected cash advance becomes *Cancelled*.
-- Change is returned after the audit approves the liquidation. If nothing is left over, the audit settles the cash advance immediately.
-- Funds are the source of project budgets. Collections are reported per fund but do not add to a fund's available balance.
-- Every expense needs a receipt file (JPG, PNG, or PDF up to 5 MB).
-- Email is not configured: the code is written to the Laravel log and, in development, shown on the sign-in screen.
+## Assumptions
+- **Accounts and roles:**
+  - Custodians have their own accounts, and the Treasurer can also record expenses for them.
+  - The Punong Barangay approves every project and every cash advance; a rejected cash advance becomes *Cancelled*.
+  - The Auditor reviews every liquidation.
+- **Order of steps:** change is returned **after** the audit approves the liquidation. If nothing is left over, the cash advance is settled immediately.
+- **Funds and collections:** funds are the source of project budgets. Collections are reported per fund but do not add to a fund's available balance.
+- **Receipts:** every expense needs a receipt file (JPG, PNG, or PDF up to 5 MB).
