@@ -37,5 +37,13 @@ dist-ssr/
 .DS_Store
 Thumbs.db
 
-# Database dumps
+# Database dumps (may contain real data) — but the structure-only schema for the ERD is kept
 *.sql
+!docs/schema/schema.sql
+
+# Local SQLite files (tests use in-memory SQLite)
+*.sqlite
+*.sqlite-journal
+
+# Docs tooling
+docs/node_modules/
