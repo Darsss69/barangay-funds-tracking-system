@@ -4,9 +4,11 @@
   "description": "Generators for the documentation diagrams (ERD, flow charts). Run: npm install, then npm run erd / npm run flow.",
   "type": "module",
   "scripts": {
-    "erd": "node erd/build-erd.mjs"
+    "erd": "node erd/build-erd.mjs",
+    "flow": "node flow/build-swimlane.mjs && node flow/build-dfd.mjs && node flow/render-flows.mjs"
   },
   "devDependencies": {
-    "elkjs": "^0.12.2"
+    "elkjs": "^0.12.2",
+    "mermaid": "^12.4.1"
   }
 }
