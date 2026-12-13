@@ -10,7 +10,7 @@ sequenceDiagram
   participant B as Browser (React)
   participant A as API (Laravel)
   participant C as Cache
-  participant M as Email (log in development)
+  participant M as Email (Gmail SMTP)
 
   U->>B: Email + password
   B->>A: POST /api/auth/login
@@ -21,7 +21,7 @@ sequenceDiagram
     A->>A: Make a random 6-digit code and a sign-in token
     A->>C: Store HASH of the code, tries = 0, expires in 5 minutes
     A->>M: Send the code to the user's email
-    A-->>B: Sign-in token + masked email (+ the code itself only while APP_DEBUG=true)
+    A-->>B: Sign-in token + masked email (+ the code itself only while email is off and APP_DEBUG=true)
   end
   U->>B: Enter the 6-digit code
   B->>A: POST /api/auth/verify-otp (token, code)
@@ -60,4 +60,4 @@ flowchart LR
 | Rate limits | Login and verify: 10 per minute; resend code: 5 per minute |
 | Code is single-use | Deleted as soon as it is used |
 | Deactivated accounts | Cannot sign in, and are signed out on their very next request |
-| Development mode | While `APP_DEBUG=true` the code is also shown on screen (email is not configured); set `APP_DEBUG=false` for real use |
+| Real email | The code is sent through Gmail (SMTP). If sending fails, the code is discarded and the user sees an error. Only when `MAIL_MAILER=log` and `APP_DEBUG=true` is the code also shown on screen |

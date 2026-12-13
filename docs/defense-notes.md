@@ -5,7 +5,7 @@
 **Before the panel:**
 - Start XAMPP MySQL, then `php artisan serve` (api) and `npm run dev` (frontend). Open http://localhost:5173.
 - For clean data, run `php artisan migrate:fresh --seed` in `api` (this erases the database).
-- Password for every account: `Barangay@2026`. The 6-digit code appears in the yellow *Development mode* box.
+- Password for every account: `Barangay@2026`. The 6-digit code arrives by Gmail (or appears in the yellow *Development mode* box while email is off).
 
 | # | Sign in as | Show | Say |
 |---|---|---|---|
@@ -56,7 +56,7 @@ Deleting money records would erase evidence. A wrong entry is **voided with a re
 3. The user types the code. The server compares it to the hash.
 4. After **5 wrong tries** the user must sign in again. The code works **once**, and the sign-in endpoints are rate-limited.
 5. Only then does the user get an API token.
-6. In development, email is not configured, so the code is also shown on screen (`APP_DEBUG=true`).
+6. The code is really emailed through Gmail (SMTP with an App Password). Only when email is switched off (`MAIL_MAILER=log`) and `APP_DEBUG=true` is the code also shown on screen, for offline demos.
 
 See [sign-in-otp.md](flow/sign-in-otp.md).
 
@@ -102,14 +102,13 @@ Yes, to third normal form:
 - The only intentional redundancy is `transactions.project_id`, which could be found through the allocation. It is kept for fast project reports and is always set by the server from the allocation.
 
 **16. How do you know it works?**
-- **Automated tests:** 17 feature tests (`php artisan test`) cover the whole professor scenario end to end, plus each rule: budget limits, the release limit, an exact denomination count, custodian visibility, closing only when settled, roles, voiding, the correction loop, sign-in, and account deactivation (stored as `is_active = 0`, logged, signs the user out, blocks sign-in).
+- **Automated tests:** 20 feature tests (`php artisan test`) cover the whole professor scenario end to end, plus each rule: budget limits, the release limit, an exact denomination count, custodian visibility, closing only when settled, roles, voiding, the correction loop, sign-in (including the real email), and account deactivation (stored as `is_active = 0`, logged, signs the user out, blocks sign-in).
 - **Manual walkthrough:** every role was also tested through the full lifecycle in the browser.
 
 **17. Where are receipts stored, and are they safe?**
 In `storage/app/private/receipts`, outside the public web folder. A receipt can only be opened through a signed-in API request, and only by users allowed to see that expense. Files are limited to JPG, PNG, or PDF, at most 5 MB.
 
 **18. Limitations and future work?**
-- **Email:** real email delivery for the code (it is logged now).
 - **Backups:** automatic database backups.
 - **More reports:** SMS reminders for due dates, and COA-format report templates.
 - **Scale:** support for several barangays.

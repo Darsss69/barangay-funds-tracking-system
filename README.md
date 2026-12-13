@@ -94,7 +94,7 @@ Open **http://localhost:5173**. Keep both windows open while you use the system.
 ### Useful commands
 | Command (in `api`) | Does |
 |---|---|
-| `php artisan test` | Runs the 17 feature tests (in-memory SQLite: your database is not touched) |
+| `php artisan test` | Runs the 20 feature tests (in-memory SQLite: your database is not touched) |
 | `php artisan migrate:fresh --seed` | **Erases** `barangay_funds` and reloads the demo data |
 
 ### Settings (`api/.env`)
@@ -102,11 +102,12 @@ Open **http://localhost:5173**. Keep both windows open while you use the system.
 |---|---|
 | `BARANGAY_NAME`, `BARANGAY_LOCATION` | Shown in the sidebar and on printed reports |
 | `APP_TIMEZONE` | `Asia/Manila` |
-| `APP_DEBUG=true` | Development mode. Email is not configured (`MAIL_MAILER=log`), so the sign-in screen also shows the 6-digit code. **Set to `false` for real use.** |
+| `APP_DEBUG=true` | Development mode. While email is not configured (`MAIL_MAILER=log`), the sign-in screen also shows the 6-digit code. **Set to `false` for real use.** |
+| `MAIL_MAILER` | `log` = codes are written to `storage/logs/laravel.log` and shown on screen; `smtp` = codes are really emailed (see below) |
 
 ## Demo accounts (seed data, development only)
 
-All accounts use the password **`Barangay@2026`**. After the password, enter the 6-digit code shown in the yellow *Development mode* box.
+All accounts use the password **`Barangay@2026`**. After the password, enter the 6-digit code from the email (or from the yellow *Development mode* box while email is off).
 
 | Role | Name | Email |
 |---|---|---|
@@ -118,6 +119,21 @@ All accounts use the password **`Barangay@2026`**. After the password, enter the
 | Auditor | Ana Reyes | `auditor@barangay.test` |
 
 The receipts in the demo data are placeholder images marked *SAMPLE ONLY*.
+
+### Real email for the sign-in code (Gmail)
+
+1. Turn on 2-Step Verification for the Gmail account, then create an **App Password** at https://myaccount.google.com/apppasswords.
+2. In `api/.env` set:
+   ```
+   MAIL_MAILER=smtp
+   MAIL_HOST=smtp.gmail.com
+   MAIL_PORT=587
+   MAIL_USERNAME=your.account@gmail.com
+   MAIL_PASSWORD=the16letterapppassword   # no spaces; never commit this
+   MAIL_FROM_ADDRESS="your.account@gmail.com"
+   ```
+3. Give the demo accounts addresses that reach your inbox using Gmail "plus" addresses, for example `DEMO_EMAIL_ADMIN=your.account+admin@gmail.com` (all `DEMO_EMAIL_*` names are in `api/.env.example`). They are used the next time the database is seeded.
+4. Run `php artisan config:clear`. The yellow box disappears and the code arrives only by email. If sending fails, the sign-in screen says so instead of failing silently.
 
 ## Roles at a glance
 
