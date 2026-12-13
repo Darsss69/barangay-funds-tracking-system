@@ -55,4 +55,3 @@ To keep every line straight and none of them crossing, an entity or data store u
 | D5 Transactions | `transactions`, `release_details`, `expense_details`, `refund_details`, `collection_details`, `refund_denominations` |
 | D6 Receipt files | private files in `api/storage/app/private/receipts` |
 | D7 Audit log | `audit_logs` |
-| D7 Audit log | `audit_logs` |
