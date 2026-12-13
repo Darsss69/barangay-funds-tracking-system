@@ -157,7 +157,7 @@ export default function SignIn() {
                     {[3, 4, 5].map((i) => <InputOTPSlot key={i} index={i} className="size-11 text-lg" />)}
                   </InputOTPGroup>
                 </InputOTP>
-                <FieldError>{errors.code || errors.token}</FieldError>
+                <FieldError>{errors.code || errors.token || errors.email}</FieldError>
               </div>
 
               <Button id="verify-btn" type="submit" className="h-10 w-full" disabled={busy || otp.code.length !== 6}>

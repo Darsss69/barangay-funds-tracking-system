@@ -255,9 +255,10 @@ class DemoWorkflowSeeder extends Seeder
         $log->save();
     }
 
-    private function id(string $emailPrefix): int
+    /** Demo account id by key (admin, treasurer, yabo, …); works with real emails set in .env too. */
+    private function id(string $key): int
     {
-        return $this->u[$emailPrefix.'@barangay.test'];
+        return $this->u[UserSeeder::email($key)];
     }
 
     /** Copy the committed sample receipts into private storage (storage/app/private/receipts/seed). */
