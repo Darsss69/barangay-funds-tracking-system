@@ -6,8 +6,10 @@
  * Output (in docs/erd/):
  *   eer-conceptual.svg / .png   Conceptual EER diagram, Crow's Foot notation (Hoffer, Ramesh & Topi style),
  *                               hand-placed so the supertype/subtype part reads like the textbook.
- *   relational-schema.svg / .png  Relational schema: every table, column, PK/FK, and a line per foreign key.
- *                               Read from ../schema/schema.sql and laid out with ELK (orthogonal routing).
+ *   logical-model.svg / .png    Logical model: relations (tables) with business attributes, PK/FK and a line per
+ *                               foreign key, no data types (DBMS-independent).
+ *   physical-model.svg / .png   Physical model: every column with its MySQL/MariaDB data type, NOT NULL, unique keys.
+ *                               Both are read from ../schema/schema.sql and laid out with ELK (orthogonal routing).
  * PNGs are rendered by headless Chrome (set CHROME=path\to\chrome.exe if it is not in the default place).
  */
 import fs from 'node:fs';
@@ -250,13 +252,17 @@ function parseSchema(sql) {
   return tables;
 }
 
-const TW = 300; // table width
+// Technical columns left out of the LOGICAL model (they exist only for the framework / bookkeeping).
+const TECHNICAL = new Set(['created_at / updated_at', 'remember_token', 'email_verified_at']);
+let TW = 300; // table width
 const TH = 30; // header
 const TR = 19; // row
 
-async function buildRelational() {
+async function buildRelational(mode) {
+  const logical = mode === 'logical';
+  TW = logical ? 250 : 300;
   const sql = fs.readFileSync(path.join(here, '..', 'schema', 'schema.sql'), 'utf8');
-  const tables = parseSchema(sql);
+  const tables = parseSchema(sql).map((t) => (logical ? { ...t, cols: t.cols.filter((c) => !TECHNICAL.has(c.name)) } : t));
   const rowY = (i) => TH + i * TR + TR / 2;
   const idx = Object.fromEntries(tables.map((t) => [t.name, t]));
 
@@ -298,8 +304,13 @@ async function buildRelational() {
   const W = Math.ceil(out.width);
   const H = Math.ceil(out.height) + 70;
 
-  let s = text(40, 40, 'Barangay Funds Tracking System — Relational Schema', { size: 20, weight: 700 });
-  s += text(40, 62, 'PK = primary key · FK = foreign key (the line runs from the FK column to the primary key it references) · UQ = unique', { size: 12.5, fill: MUTED });
+  const title = logical
+    ? 'Barangay Funds Tracking System — Logical Data Model (relational, 3NF)'
+    : 'Barangay Funds Tracking System — Physical Data Model (MySQL / MariaDB, InnoDB)';
+  let s = text(40, 40, title, { size: 20, weight: 700 });
+  s += text(40, 62, logical
+    ? 'PK = primary key (underlined) · FK = foreign key (italic) · UQ = unique · each line is a referential-integrity link from an FK to the PK it references · no data types: independent of any DBMS'
+    : 'PK = primary key · FK = foreign key (the line runs from the FK column to the primary key it references) · UQ = unique · right column = MySQL data type, * = NOT NULL', { size: 12.5, fill: MUTED });
   s += text(40, 80, 'Blue lines: the 10 foreign keys that record WHO did something (created_by, approved_by, custodian_id, released_by, audited_by, recorded_by, voided_by, received_by, user_id). They share one path into users.id.', { size: 12.5, fill: '#2563eb' });
 
   // edges first, so tables sit on top of line ends
@@ -328,14 +339,17 @@ async function buildRelational() {
       const tags = [t.pk.has(c.name) && 'PK', fkCols.has(c.name) && 'FK', t.uniques.has(c.name) && !t.pk.has(c.name) && 'UQ'].filter(Boolean).join(',');
       if (i % 2 === 1) s += `<rect x="${n.x + 1}" y="${n.y + TH + i * TR}" width="${n.width - 2}" height="${TR}" fill="#f8fafc"/>`;
       s += text(n.x + 10, y, tags, { size: 10.5, weight: 700, fill: tags.includes('PK') ? '#1d4ed8' : '#92400e' });
-      const nm = c.name + (c.nullable ? '' : '');
-      s += text(n.x + 58, y, nm, { size: 12, weight: t.pk.has(c.name) ? 700 : 400, style: t.pk.has(c.name) ? 'text-decoration="underline"' : '' });
-      s += text(n.x + n.width - 10, y, c.type + (c.nullable ? '' : ' *'), { size: 10.5, anchor: 'end', fill: MUTED });
+      const isPk = t.pk.has(c.name);
+      const style = [isPk && 'text-decoration="underline"', fkCols.has(c.name) && !isPk && 'font-style="italic"'].filter(Boolean).join(' ');
+      s += text(n.x + 58, y, c.name, { size: 12, weight: isPk ? 700 : 400, style });
+      if (!logical) s += text(n.x + n.width - 10, y, c.type + (c.nullable ? '' : ' *'), { size: 10.5, anchor: 'end', fill: MUTED });
     });
     s += `</g>`;
   }
-  s += text(40, H - 24, '* = NOT NULL.  All foreign keys are ON DELETE RESTRICT.  Triggers block deleting transactions and changing or deleting audit_logs.', { size: 12, fill: MUTED });
-  return { svg: svgDoc(W, H, s, 'Barangay Funds Tracking System — Relational Schema'), W, H };
+  s += text(40, H - 24, logical
+    ? 'Generic entity: transactions is the supertype; release_details, expense_details, refund_details and collection_details are its subtypes (their PK is also the FK to transactions.id).'
+    : '* = NOT NULL.  Engine InnoDB, utf8mb4.  All foreign keys ON DELETE RESTRICT.  Triggers block deleting transactions and changing or deleting audit_logs.  Full DDL: docs/schema/schema.sql', { size: 12, fill: MUTED });
+  return { svg: svgDoc(W, H, s, title), W, H };
 }
 
 // =====================================================================================
@@ -379,8 +393,10 @@ fs.writeFileSync(eerPath, eer);
 console.log('wrote eer-conceptual.svg');
 toPng(eerPath, 1540, 1150);
 
-const rel = await buildRelational();
-const relPath = path.join(here, 'relational-schema.svg');
-fs.writeFileSync(relPath, rel.svg);
-console.log(`wrote relational-schema.svg (${rel.W}×${rel.H})`);
-toPng(relPath, rel.W, rel.H);
+for (const mode of ['logical', 'physical']) {
+  const rel = await buildRelational(mode);
+  const relPath = path.join(here, `${mode}-model.svg`);
+  fs.writeFileSync(relPath, rel.svg);
+  console.log(`wrote ${mode}-model.svg (${rel.W}×${rel.H})`);
+  toPng(relPath, rel.W, rel.H);
+}

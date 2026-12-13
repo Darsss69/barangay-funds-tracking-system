@@ -114,3 +114,8 @@ In `storage/app/private/receipts`, outside the public web folder. A receipt can 
 - **More reports:** SMS reminders for due dates, and COA-format report templates.
 - **Scale:** support for several barangays.
 - **Hosting:** deployment on a server with HTTPS.
+
+**19. What is the difference between your conceptual, logical, and physical models?**
+- **Conceptual** ([EER diagram](erd/erd.md#1-conceptual-model-eer-diagram)): the business view. It shows entities, relationships with cardinality, and the TRANSACTION supertype with its subtypes, but no tables or keys.
+- **Logical** ([logical model](erd/erd.md#2-logical-model-relational-schema-3nf)): the same design as **relations** with primary and foreign keys, normalized to 3NF. It has no data types, so it would work on any relational database.
+- **Physical** ([physical model](erd/erd.md#3-physical-model-mysql--mariadb) and [schema.sql](schema/schema.sql)): the MySQL/MariaDB implementation, with data types (`DECIMAL(14,2)`, `ENUM`, …), NOT NULL, indexes, foreign-key rules and triggers. This is exactly what phpMyAdmin and Workbench show.

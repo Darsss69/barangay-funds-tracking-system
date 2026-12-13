@@ -49,7 +49,7 @@ The demo data is exactly that scenario: PRJ-2026-001, ₱500,000. Yabo's ₱100,
 | Topic | Where |
 |---|---|
 | **Database schema** | [docs/schema/schema.sql](docs/schema/schema.sql) (structure) · [docs/schema/data-dictionary.md](docs/schema/data-dictionary.md) (every table, column, key, and business rule) |
-| **ER diagram** | [docs/erd/erd.md](docs/erd/erd.md): conceptual EER in Crow's Foot notation with the TRANSACTION supertype/subtypes, plus the relational schema |
+| **Data models (ERD)** | [docs/erd/erd.md](docs/erd/erd.md): **conceptual** EER (Crow's Foot, TRANSACTION supertype/subtypes) → **logical** model (relations, PK/FK, 3NF) → **physical** model (MySQL data types, constraints, triggers) |
 | **Generic entity design** | [docs/generic-entity-design.md](docs/generic-entity-design.md): why `transactions` is a supertype with four subtypes |
 | **System flow** | [docs/flow/README.md](docs/flow/README.md): swimlane lifecycle, sign-in with OTP, liquidation/audit/return, status diagrams, context diagram and Level 1 DFD |
 | **Functions of the system** | [docs/functions.md](docs/functions.md): functions by role, business rules, permissions matrix, screenshots |
