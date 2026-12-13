@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/empty-state';
 import { ProjectFormDialog } from '@/components/forms/project-form-dialog';
 import { Money } from '@/components/money';
 import { PageHeader } from '@/components/page-header';
+import { PaginationBar } from '@/components/pagination-bar';
 import { StatusBadge } from '@/components/status-badge';
 import { LoadError, TableMessage, TableSkeleton } from '@/components/table-states';
 import { UsageBar } from '@/components/usage-bar';
@@ -28,12 +29,15 @@ export default function ProjectsList() {
   const [creating, setCreating] = useState(false);
   const status = params.get('status') ?? ALL;
   const fund = params.get('fund_id') ?? ALL;
+  const page = Number(params.get('page') ?? 1);
 
   const { data, loading, error, reload } = useApi('/projects', {
     year,
     status: status === ALL ? undefined : status,
     fund_id: fund === ALL ? undefined : fund,
     q: params.get('q') || undefined,
+    page,
+    per_page: 20,
   });
   const rows = data?.data;
   const canCreate = hasRole('admin', 'treasurer');
@@ -41,6 +45,7 @@ export default function ProjectsList() {
   const setParam = (key, value) => {
     const next = new URLSearchParams(params);
     if (!value || value === ALL) next.delete(key); else next.set(key, value);
+    if (key !== 'page') next.delete('page');
     setParams(next, { replace: true });
   };
 
@@ -127,6 +132,7 @@ export default function ProjectsList() {
             )}
           </TableBody>
         </Table>
+        <PaginationBar meta={data?.meta} page={page} onPage={(p) => setParam('page', String(p))} />
       </Card>
 
       <ProjectFormDialog open={creating} onOpenChange={setCreating} onSaved={(p) => navigate(`/projects/${p.id}`)} />

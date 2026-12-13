@@ -215,6 +215,33 @@ class WorkflowTest extends TestCase
         $this->assertTrue(AuditLog::where('action', 'voided')->exists());
     }
 
+    public function test_lists_are_paged_and_cash_advance_totals_cover_every_page(): void
+    {
+        $project = $this->approvedProject(500000);
+        $yaboCa = $this->approvedAllocation($project, $this->yabo, 100000);
+        $this->approvedAllocation($project, $this->juan, 400000);
+        $this->release($yaboCa);
+        $this->as($this->yabo)->addExpense($yaboCa, 330, 300)->assertCreated();
+
+        // One cash advance per page, but the summary totals still count both.
+        $this->as($this->treasurer)->getJson('/api/allocations?per_page=1&page=2')->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('totals.released', '100000.00')
+            ->assertJsonPath('totals.spent', '99000.00')
+            ->assertJsonPath('totals.balance', '1000.00')
+            ->assertJsonPath('totals.overdue', 0);
+
+        $this->draftProject(1000);
+        $this->as($this->treasurer)->getJson('/api/projects?per_page=1')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('meta.total', 2);
+
+        // Without per_page (drop-downs, Reports) the full list comes back, unpaged.
+        $this->as($this->treasurer)->getJson('/api/projects')->assertOk()
+            ->assertJsonCount(2, 'data')->assertJsonMissingPath('meta');
+    }
+
     public function test_auditor_can_return_a_liquidation_for_correction(): void
     {
         $ca = $this->approvedAllocation($this->approvedProject(500000), $this->yabo, 100000);

@@ -102,7 +102,7 @@ Yes, to third normal form:
 - The only intentional redundancy is `transactions.project_id`, which could be found through the allocation. It is kept for fast project reports and is always set by the server from the allocation.
 
 **16. How do you know it works?**
-- **Automated tests:** 20 feature tests (`php artisan test`) cover the whole professor scenario end to end, plus each rule: budget limits, the release limit, an exact denomination count, custodian visibility, closing only when settled, roles, voiding, the correction loop, sign-in (including the real email), and account deactivation (stored as `is_active = 0`, logged, signs the user out, blocks sign-in).
+- **Automated tests:** 21 feature tests (`php artisan test`) cover the whole professor scenario end to end, plus each rule: budget limits, the release limit, an exact denomination count, custodian visibility, closing only when settled, roles, voiding, the correction loop, sign-in (including the real email), and account deactivation (stored as `is_active = 0`, logged, signs the user out, blocks sign-in), and paged lists whose totals still cover every page.
 - **Manual walkthrough:** every role was also tested through the full lifecycle in the browser.
 
 **17. Where are receipts stored, and are they safe?**

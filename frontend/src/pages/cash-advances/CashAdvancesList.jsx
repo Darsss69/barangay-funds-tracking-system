@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AllocationsTable } from '@/components/allocations-table';
 import { PageHeader } from '@/components/page-header';
+import { PaginationBar } from '@/components/pagination-bar';
 import { StatCard } from '@/components/stat-card';
 import { LoadError } from '@/components/table-states';
 import { useAuth } from '@/lib/auth';
@@ -13,7 +14,6 @@ import { useApi } from '@/lib/hooks';
 import { usePage } from '@/lib/page';
 
 const ALL = 'all';
-const cents = (v) => Math.round(Number(v) * 100);
 
 /**
  * Cash advances (allocations). Also used for the Liquidations page with a fixed set of statuses.
@@ -29,29 +29,24 @@ export default function CashAdvancesList({ liquidations = false }) {
   const liquidationStatuses = 'released,liquidating,submitted,returned_for_correction,audited';
   const status = params.get('status') ?? ALL;
   const custodian = params.get('custodian_id') ?? ALL;
+  const page = Number(params.get('page') ?? 1);
 
   const { data, loading, error, reload } = useApi('/allocations', {
     year,
     status: status !== ALL ? status : liquidations ? liquidationStatuses : undefined,
     custodian_id: custodian === ALL ? undefined : custodian,
     q: params.get('q') || undefined,
+    page,
+    per_page: 20,
   });
   const rows = data?.data;
-
-  const totals = useMemo(() => {
-    const t = { released: 0, spent: 0, balance: 0, overdue: 0 };
-    (rows ?? []).forEach((a) => {
-      t.released += cents(a.summary.released);
-      t.spent += cents(a.summary.spent);
-      t.balance += cents(a.summary.balance);
-      if (a.is_overdue) t.overdue += 1;
-    });
-    return t;
-  }, [rows]);
+  // Computed by the server over every matching cash advance, not only this page.
+  const totals = data?.totals;
 
   const setParam = (key, value) => {
     const next = new URLSearchParams(params);
     if (!value || value === ALL) next.delete(key); else next.set(key, value);
+    if (key !== 'page') next.delete('page');
     setParams(next, { replace: true });
   };
 
@@ -71,10 +66,10 @@ export default function CashAdvancesList({ liquidations = false }) {
       <LoadError error={error} onRetry={reload} />
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Released" value={totals.released / 100} loading={!rows} hint="Cash handed to custodians" />
-        <StatCard label="Liquidated" value={totals.spent / 100} loading={!rows} hint="Expenses with receipts" />
-        <StatCard label="Still with custodians" value={totals.balance / 100} loading={!rows} hint="Released minus expenses and returns" />
-        <StatCard label="Overdue" value={totals.overdue} money={false} loading={!rows} tone={totals.overdue ? 'danger' : undefined} hint="Past the liquidation due date" />
+        <StatCard label="Released" value={Number(totals?.released ?? 0)} loading={!totals} hint="Cash handed to custodians" />
+        <StatCard label="Liquidated" value={Number(totals?.spent ?? 0)} loading={!totals} hint="Expenses with receipts" />
+        <StatCard label="Still with custodians" value={Number(totals?.balance ?? 0)} loading={!totals} hint="Released minus expenses and returns" />
+        <StatCard label="Overdue" value={totals?.overdue ?? 0} money={false} loading={!totals} tone={totals?.overdue ? 'danger' : undefined} hint="Past the liquidation due date" />
       </div>
 
       <Card className="gap-0 py-0">
@@ -101,6 +96,7 @@ export default function CashAdvancesList({ liquidations = false }) {
           )}
         </div>
         <AllocationsTable rows={rows} loading={loading} />
+        <PaginationBar meta={data?.meta} page={page} onPage={(p) => setParam('page', String(p))} />
       </Card>
       {isCustodian && <p className="mt-3 text-xs text-muted-foreground">Signed in as {user.name}. You only see your own cash advances.</p>}
     </>

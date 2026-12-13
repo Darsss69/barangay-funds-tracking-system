@@ -45,7 +45,24 @@ class AllocationController extends Controller
             })
             ->orderByDesc('created_at')->orderByDesc('id');
 
-        return AllocationResource::collection($q->get());
+        // Totals for the summary cards cover every matching cash advance, not only the page shown.
+        $ids = (clone $q)->reorder()->select('allocations.id');
+        $sums = Transaction::posted()->whereIn('allocation_id', $ids)
+            ->selectRaw('type, SUM(amount) as total')->groupBy('type')->pluck('total', 'type')
+            ->map(fn ($v) => Ledger::cents($v));
+        $released = $sums[Transaction::RELEASE] ?? 0;
+        $spent = $sums[Transaction::EXPENSE] ?? 0;
+        $returned = $sums[Transaction::REFUND] ?? 0;
+        $overdue = (clone $q)->reorder()
+            ->whereIn('status', ['released', 'liquidating', 'returned_for_correction'])
+            ->whereDate('due_date', '<', today())->count();
+
+        return AllocationResource::collection($this->listOrPage($q, $r))->additional(['totals' => [
+            'released' => Ledger::money($released),
+            'spent' => Ledger::money($spent),
+            'balance' => Ledger::money($released - $spent - $returned),
+            'overdue' => $overdue,
+        ]]);
     }
 
     public function show(Request $r, Allocation $allocation)

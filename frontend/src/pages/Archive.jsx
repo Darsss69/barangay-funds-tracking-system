@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { EmptyState } from '@/components/empty-state';
 import { Money } from '@/components/money';
 import { PageHeader } from '@/components/page-header';
+import { PaginationBar } from '@/components/pagination-bar';
 import { LoadError, TableMessage, TableSkeleton } from '@/components/table-states';
 import { useAuth } from '@/lib/auth';
 import { date } from '@/lib/format';
@@ -24,17 +25,21 @@ export default function Archive() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get('q') ?? '');
   const year = params.get('year') ?? ALL;
+  const page = Number(params.get('page') ?? 1);
 
   const { data, loading, error, reload } = useApi('/projects', {
     archived: 1,
     q: params.get('q') || undefined,
     year: year === ALL ? undefined : year,
+    page,
+    per_page: 20,
   });
   const rows = data?.data;
 
   const setParam = (key, value) => {
     const next = new URLSearchParams(params);
     if (!value || value === ALL) next.delete(key); else next.set(key, value);
+    if (key !== 'page') next.delete('page');
     setParams(next, { replace: true });
   };
 
@@ -95,6 +100,7 @@ export default function Archive() {
             ))}
           </TableBody>
         </Table>
+        <PaginationBar meta={data?.meta} page={page} onPage={(p) => setParam('page', String(p))} />
       </Card>
     </>
   );

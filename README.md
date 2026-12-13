@@ -94,7 +94,7 @@ Open **http://localhost:5173**. Keep both windows open while you use the system.
 ### Useful commands
 | Command (in `api`) | Does |
 |---|---|
-| `php artisan test` | Runs the 20 feature tests (in-memory SQLite: your database is not touched) |
+| `php artisan test` | Runs the 21 feature tests (in-memory SQLite: your database is not touched) |
 | `php artisan migrate:fresh --seed` | **Erases** `barangay_funds` and reloads the demo data |
 
 ### Settings (`api/.env`)

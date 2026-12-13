@@ -35,10 +35,9 @@ class ProjectController extends Controller
                 $term = '%'.$r->string('q').'%';
                 $q->where(fn ($w) => $w->where('name', 'like', $term)->orWhere('code', 'like', $term)->orWhere('description', 'like', $term));
             })
-            ->orderByDesc('created_at')->orderByDesc('id')
-            ->get();
+            ->orderByDesc('created_at')->orderByDesc('id');
 
-        return ProjectResource::collection($projects);
+        return ProjectResource::collection($this->listOrPage($projects, $r));
     }
 
     public function show(Request $r, Project $project)
